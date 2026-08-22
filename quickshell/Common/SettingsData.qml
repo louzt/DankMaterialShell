@@ -468,7 +468,15 @@ Singleton {
     property int barMaxVisibleRunningApps: 0
     property bool barShowOverflowBadge: true
     property int maxBars: 4
-    onMaxBarsChanged: saveSettings()
+    onMaxBarsChanged: {
+        const n = Math.trunc(Number(maxBars) || 1);
+        const clamped = Math.max(1, Math.min(16, n));
+        if (clamped !== maxBars) {
+            maxBars = clamped;
+            return;
+        }
+        saveSettings();
+    }
     property bool trayAutoOverflow: true
     property bool trayPopupSingleLine: true
     property int trayMaxVisibleItems: 0
