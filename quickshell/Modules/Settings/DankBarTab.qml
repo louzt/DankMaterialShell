@@ -155,7 +155,7 @@ Item {
     }
 
     function createNewBar() {
-        if (SettingsData.barConfigs.length >= 4)
+        if (SettingsData.barConfigs.length >= SettingsData.maxBars)
             return;
         const defaultBar = SettingsData.getBarConfig("default");
         if (!defaultBar)
@@ -312,7 +312,7 @@ Item {
                     spacing: Theme.spacingM
 
                     StyledText {
-                        text: I18n.tr("Manage up to 4 independent bar configurations. Each bar has its own position, widgets, styling, and display assignment.")
+                        text: I18n.tr("Manage up to %1 independent bar configurations. Each bar has its own position, widgets, styling, and display assignment.").arg(SettingsData.maxBars)
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
@@ -323,7 +323,7 @@ Item {
                         text: I18n.tr("Add Bar")
                         iconName: "add"
                         buttonHeight: 32
-                        visible: SettingsData.barConfigs.length < 4
+                        visible: SettingsData.barConfigs.length < SettingsData.maxBars
                         onClicked: dankBarTab.createNewBar()
                     }
                 }
@@ -494,6 +494,31 @@ Item {
                                     easing.type: Theme.standardEasing
                                 }
                             }
+                        }
+                    }
+                }
+
+                DankSlider {
+                    id: maxBarsSlider
+                    width: parent.width
+                    height: 36
+                    minimum: 1
+                    maximum: 16
+                    step: 1
+                    value: SettingsData.maxBars
+                    unit: ""
+                    showValue: true
+                    wheelEnabled: true
+                    onSliderValueChanged: newValue => {
+                        if (newValue >= SettingsData.barConfigs.length) {
+                            SettingsData.maxBars = newValue;
+                        } else {
+                            const current = SettingsData.barConfigs.length;
+                            maxBarsSlider.value = SettingsData.maxBars;
+                            ToastService.showWarning(I18n.tr(
+                                "Cannot lower max bars below %1 — %2 bar configurations exist. Delete the extras first.",
+                                "dankbar max bars cannot be lower than current count"
+                            ).arg(current).arg(current));
                         }
                     }
                 }

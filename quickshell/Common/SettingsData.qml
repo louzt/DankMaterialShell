@@ -467,6 +467,8 @@ Singleton {
     property int barMaxVisibleApps: 0
     property int barMaxVisibleRunningApps: 0
     property bool barShowOverflowBadge: true
+    property int maxBars: 4
+    onMaxBarsChanged: saveSettings()
     property bool trayAutoOverflow: true
     property bool trayPopupSingleLine: true
     property int trayMaxVisibleItems: 0
@@ -2492,6 +2494,8 @@ Singleton {
     }
 
     function addBarConfig(config) {
+        if (barConfigs.length >= maxBars)
+            return;
         const configs = JSON.parse(JSON.stringify(barConfigs));
         configs.push(config);
         if (connectedFrameModeActive)
