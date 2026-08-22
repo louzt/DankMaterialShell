@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Common
@@ -251,17 +252,47 @@ Item {
                 settingKey: "barAppearance"
                 visible: dankBarTab.appearanceOnly
 
-                SettingsButtonGroupRow {
-                    text: I18n.tr("Editing changes on %1").arg(dankBarTab.selectedBarName)
-                    model: SettingsData.barConfigs.map((config, index) => config.name || I18n.tr("Bar %1").arg(index + 1))
-                    currentIndex: {
-                        const index = SettingsData.barConfigs.findIndex(config => config.id === dankBarTab.selectedBarId);
-                        return Math.max(0, index);
+                Column {
+                    width: parent.width
+                    spacing: Theme.spacingS
+
+                    StyledText {
+                        text: I18n.tr("Editing changes on %1").arg(dankBarTab.selectedBarName)
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                        width: parent.width
+                        wrapMode: Text.WordWrap
                     }
-                    onSelectionChanged: (index, selected) => {
-                        if (!selected || index < 0 || index >= SettingsData.barConfigs.length)
-                            return;
-                        dankBarTab.selectedBarId = SettingsData.barConfigs[index].id;
+
+                    Flickable {
+                        id: barSelectFlickable
+                        width: parent.width
+                        height: 44
+                        contentWidth: barSelectGroup.implicitWidth
+                        contentHeight: 44
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: barSelectGroup.implicitWidth > width
+                        ScrollBar.horizontal: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                        }
+
+                        DankButtonGroup {
+                            id: barSelectGroup
+                            y: 2
+                            selectionMode: "single"
+                            buttonHeight: 40
+                            currentIndex: {
+                                const index = SettingsData.barConfigs.findIndex(config => config.id === dankBarTab.selectedBarId);
+                                return Math.max(0, index);
+                            }
+                            model: SettingsData.barConfigs.map((config, index) => config.name || I18n.tr("Bar %1").arg(index + 1))
+                            onSelectionChanged: (index, selected) => {
+                                if (!selected || index < 0 || index >= SettingsData.barConfigs.length)
+                                    return;
+                                dankBarTab.selectedBarId = SettingsData.barConfigs[index].id;
+                            }
+                        }
                     }
                 }
             }
@@ -319,16 +350,53 @@ Item {
                                 spacing: Theme.spacingM
 
                                 Column {
+                                    id: nameColumn
                                     width: parent.width - deleteBtn.width - Theme.spacingM
                                     spacing: Theme.spacingXS / 2
 
+                                    property bool isEditingName: false
+
                                     StyledText {
+                                        visible: !nameColumn.isEditingName
                                         text: barCard.modelData.name || "Bar " + (barCard.index + 1)
                                         font.pixelSize: Theme.fontSizeMedium
                                         font.weight: Font.Medium
                                         color: Theme.surfaceText
                                         width: parent.width
                                         horizontalAlignment: Text.AlignLeft
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            z: 1
+                                            enabled: !nameColumn.isEditingName
+                                            onClicked: nameColumn.isEditingName = true
+                                        }
+                                    }
+
+                                    DankTextField {
+                                        id: nameField
+                                        visible: nameColumn.isEditingName
+                                        text: barCard.modelData.name || ""
+                                        placeholderText: I18n.tr("Bar %1").arg(barCard.index + 1)
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        width: parent.width
+                                        backgroundColor: Theme.surfaceVariant
+                                        onVisibleChanged: {
+                                            if (visible) {
+                                                Qt.callLater(() => {
+                                                    nameField.forceActiveFocus();
+                                                    nameField.selectAll();
+                                                });
+                                            }
+                                        }
+                                        onEditingFinished: {
+                                            const newName = text.trim();
+                                            const currentName = barCard.modelData.name || "";
+                                            if (newName !== currentName)
+                                                SettingsData.updateBarConfig(barCard.modelData.id, { name: newName });
+                                            nameColumn.isEditingName = false;
+                                        }
                                     }
 
                                     Row {
@@ -461,6 +529,14 @@ Item {
                             }
                         }
                     }
+                }
+
+                StyledText {
+                    width: parent.width
+                    text: I18n.tr("Max bar configurations")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    wrapMode: Text.WordWrap
                 }
 
                 DankSlider {
