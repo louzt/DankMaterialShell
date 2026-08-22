@@ -593,7 +593,7 @@ Item {
                             SettingsData.maxBars = newValue;
                         } else {
                             const current = SettingsData.barConfigs.length;
-                            maxBarsSlider.value = SettingsData.maxBars;
+                            maxBarsSlider.value = Qt.binding(() => SettingsData.maxBars);
                             ToastService.showWarning(I18n.tr(
                                 "Cannot lower max bars below %1 — %2 bar configurations exist. Delete the extras first.",
                                 "dankbar max bars cannot be lower than current count"
