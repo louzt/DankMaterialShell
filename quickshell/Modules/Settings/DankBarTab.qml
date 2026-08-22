@@ -426,7 +426,10 @@ Item {
                                             }
                                         }
                                         onEditingFinished: {
-                                            const newName = text.trim();
+                                            const fallbackName = barCard.modelData.id === "default"
+                                                ? I18n.tr("Main Bar")
+                                                : I18n.tr("Bar");
+                                            const newName = text.trim() || fallbackName;
                                             const currentName = barCard.modelData.name || "";
                                             if (newName !== currentName)
                                                 SettingsData.updateBarConfig(barCard.modelData.id, { name: newName });
