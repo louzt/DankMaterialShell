@@ -30,6 +30,8 @@ Loader {
 
     asynchronous: false
 
+    readonly property var log: Log.scoped("WidgetHost")
+
     readonly property bool orientationMatches: (axis?.isVertical ?? false) === isInColumn
 
     readonly property bool widgetEnabled: widgetData?.enabled !== false
@@ -44,7 +46,7 @@ Loader {
         try {
             return getWidgetComponent(widgetId, components);
         } catch (e) {
-            console.warn("[WidgetHost]", widgetId, "component resolution failed:", e);
+            log.warn("component resolution failed:", widgetId, e);
             return null;
         }
     }
@@ -54,7 +56,7 @@ Loader {
     // status change surfaces the failure.
     onStatusChanged: {
         if (status === Loader.Error) {
-            console.warn("[WidgetHost]", widgetId, "load error:", sourceComponent ? "component set" : "no component");
+            log.warn("load error:", widgetId, sourceComponent ? "component set" : "no component");
         }
     }
 
