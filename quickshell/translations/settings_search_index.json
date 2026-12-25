@@ -774,6 +774,22 @@
     "icon": "dashboard"
   },
   {
+    "section": "barName",
+    "label": "Bar Name",
+    "tabIndex": 3,
+    "category": "Dank Bar",
+    "keywords": [
+      "bar",
+      "dank",
+      "name",
+      "panel",
+      "statusbar",
+      "taskbar",
+      "topbar"
+    ],
+    "icon": "edit"
+  },
+  {
     "section": "barDisplay",
     "label": "Display Assignment",
     "tabIndex": 3,
