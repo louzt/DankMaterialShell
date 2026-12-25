@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-# shellcheck source=lib.sh
+# shellcheck source=lib.sh disable=SC1091
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 SVC="$(require_file "quickshell/Services/NotificationService.qml")"
