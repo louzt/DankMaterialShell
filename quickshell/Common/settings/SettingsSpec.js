@@ -533,6 +533,8 @@ var SPEC = {
     displaySnapToEdge: { def: true },
     connectedFrameBarStyleBackups: { def: {} },
 
+    maxBars: { def: 4, coerce: v => Math.max(1, Math.min(16, Math.trunc(Number(v) || 1))) },
+
     barConfigs: {
         def: [{
             id: "default",

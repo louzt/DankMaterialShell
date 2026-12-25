@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Common
@@ -155,7 +156,7 @@ Item {
     }
 
     function createNewBar() {
-        if (SettingsData.barConfigs.length >= 4)
+        if (SettingsData.barConfigs.length >= SettingsData.maxBars)
             return;
         const defaultBar = SettingsData.getBarConfig("default");
         if (!defaultBar)
@@ -286,17 +287,47 @@ Item {
                 settingKey: "barAppearance"
                 visible: dankBarTab.appearanceOnly
 
-                SettingsButtonGroupRow {
-                    text: I18n.tr("Editing changes on %1").arg(dankBarTab.selectedBarName)
-                    model: SettingsData.barConfigs.map((config, index) => config.name || I18n.tr("Bar %1").arg(index + 1))
-                    currentIndex: {
-                        const index = SettingsData.barConfigs.findIndex(config => config.id === dankBarTab.selectedBarId);
-                        return Math.max(0, index);
+                Column {
+                    width: parent.width
+                    spacing: Theme.spacingS
+
+                    StyledText {
+                        text: I18n.tr("Editing changes on %1").arg(dankBarTab.selectedBarName)
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                        width: parent.width
+                        wrapMode: Text.WordWrap
                     }
-                    onSelectionChanged: (index, selected) => {
-                        if (!selected || index < 0 || index >= SettingsData.barConfigs.length)
-                            return;
-                        dankBarTab.selectedBarId = SettingsData.barConfigs[index].id;
+
+                    Flickable {
+                        id: barSelectFlickable
+                        width: parent.width
+                        height: 44
+                        contentWidth: barSelectGroup.implicitWidth
+                        contentHeight: 44
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: barSelectGroup.implicitWidth > width
+                        ScrollBar.horizontal: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                        }
+
+                        DankButtonGroup {
+                            id: barSelectGroup
+                            y: 2
+                            selectionMode: "single"
+                            buttonHeight: 40
+                            currentIndex: {
+                                const index = SettingsData.barConfigs.findIndex(config => config.id === dankBarTab.selectedBarId);
+                                return Math.max(0, index);
+                            }
+                            model: SettingsData.barConfigs.map((config, index) => config.name || I18n.tr("Bar %1").arg(index + 1))
+                            onSelectionChanged: (index, selected) => {
+                                if (!selected || index < 0 || index >= SettingsData.barConfigs.length)
+                                    return;
+                                dankBarTab.selectedBarId = SettingsData.barConfigs[index].id;
+                            }
+                        }
                     }
                 }
             }
@@ -312,7 +343,7 @@ Item {
                     spacing: Theme.spacingM
 
                     StyledText {
-                        text: I18n.tr("Manage up to 4 independent bar configurations. Each bar has its own position, widgets, styling, and display assignment.")
+                        text: I18n.tr("Manage up to %1 independent bar configurations. Each bar has its own position, widgets, styling, and display assignment.").arg(SettingsData.maxBars)
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
@@ -323,7 +354,7 @@ Item {
                         text: I18n.tr("Add Bar")
                         iconName: "add"
                         buttonHeight: 32
-                        visible: SettingsData.barConfigs.length < 4
+                        visible: SettingsData.barConfigs.length < SettingsData.maxBars
                         onClicked: dankBarTab.createNewBar()
                     }
                 }
@@ -354,16 +385,53 @@ Item {
                                 spacing: Theme.spacingM
 
                                 Column {
+                                    id: nameColumn
                                     width: parent.width - deleteBtn.width - Theme.spacingM
                                     spacing: Theme.spacingXS / 2
 
+                                    property bool isEditingName: false
+
                                     StyledText {
+                                        visible: !nameColumn.isEditingName
                                         text: barCard.modelData.name || "Bar " + (barCard.index + 1)
                                         font.pixelSize: Theme.fontSizeMedium
                                         font.weight: Font.Medium
                                         color: Theme.surfaceText
                                         width: parent.width
                                         horizontalAlignment: Text.AlignLeft
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            z: 1
+                                            enabled: !nameColumn.isEditingName
+                                            onClicked: nameColumn.isEditingName = true
+                                        }
+                                    }
+
+                                    DankTextField {
+                                        id: nameField
+                                        visible: nameColumn.isEditingName
+                                        text: barCard.modelData.name || ""
+                                        placeholderText: I18n.tr("Bar %1").arg(barCard.index + 1)
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        width: parent.width
+                                        backgroundColor: Theme.surfaceVariant
+                                        onVisibleChanged: {
+                                            if (visible) {
+                                                Qt.callLater(() => {
+                                                    nameField.forceActiveFocus();
+                                                    nameField.selectAll();
+                                                });
+                                            }
+                                        }
+                                        onEditingFinished: {
+                                            const newName = text.trim();
+                                            const currentName = barCard.modelData.name || "";
+                                            if (newName !== currentName)
+                                                SettingsData.updateBarConfig(barCard.modelData.id, { name: newName });
+                                            nameColumn.isEditingName = false;
+                                        }
                                     }
 
                                     Row {
@@ -494,6 +562,39 @@ Item {
                                     easing.type: Theme.standardEasing
                                 }
                             }
+                        }
+                    }
+                }
+
+                StyledText {
+                    width: parent.width
+                    text: I18n.tr("Max bar configurations")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    wrapMode: Text.WordWrap
+                }
+
+                DankSlider {
+                    id: maxBarsSlider
+                    width: parent.width
+                    height: 36
+                    minimum: 1
+                    maximum: 16
+                    step: 1
+                    value: SettingsData.maxBars
+                    unit: ""
+                    showValue: true
+                    wheelEnabled: true
+                    onSliderValueChanged: newValue => {
+                        if (newValue >= SettingsData.barConfigs.length) {
+                            SettingsData.maxBars = newValue;
+                        } else {
+                            const current = SettingsData.barConfigs.length;
+                            maxBarsSlider.value = Qt.binding(() => SettingsData.maxBars);
+                            ToastService.showWarning(I18n.tr(
+                                "Cannot lower max bars below %1 — %2 bar configurations exist. Delete the extras first.",
+                                "dankbar max bars cannot be lower than current count"
+                            ).arg(current).arg(current));
                         }
                     }
                 }

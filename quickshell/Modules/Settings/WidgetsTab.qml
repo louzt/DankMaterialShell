@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Common
@@ -1188,20 +1189,34 @@ Item {
                         }
                     }
 
-                    DankButtonGroup {
-                        id: barSelectorGroup
+                    Flickable {
+                        id: barSelectorFlickable
                         width: parent.width
-                        model: SettingsData.barConfigs.map(cfg => cfg.name || ("Bar " + (SettingsData.barConfigs.indexOf(cfg) + 1)))
-                        currentIndex: {
-                            const idx = SettingsData.barConfigs.findIndex(cfg => cfg.id === selectedBarId);
-                            return idx >= 0 ? idx : 0;
+                        height: 44
+                        contentWidth: barSelectorGroup.implicitWidth
+                        contentHeight: 44
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: barSelectorGroup.implicitWidth > width
+                        ScrollBar.horizontal: ScrollBar {
+                            policy: ScrollBar.AsNeeded
                         }
-                        checkEnabled: false
-                        onSelectionChanged: (index, selected) => {
-                            if (!selected)
-                                return;
-                            if (index >= 0 && index < SettingsData.barConfigs.length)
-                                selectedBarId = SettingsData.barConfigs[index].id;
+
+                        DankButtonGroup {
+                            id: barSelectorGroup
+                            y: 2
+                            model: SettingsData.barConfigs.map(cfg => cfg.name || ("Bar " + (SettingsData.barConfigs.indexOf(cfg) + 1)))
+                            currentIndex: {
+                                const idx = SettingsData.barConfigs.findIndex(cfg => cfg.id === selectedBarId);
+                                return idx >= 0 ? idx : 0;
+                            }
+                            checkEnabled: false
+                            onSelectionChanged: (index, selected) => {
+                                if (!selected)
+                                    return;
+                                if (index >= 0 && index < SettingsData.barConfigs.length)
+                                    selectedBarId = SettingsData.barConfigs[index].id;
+                            }
                         }
                     }
                 }
